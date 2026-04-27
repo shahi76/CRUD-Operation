@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Manager</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f5f5f5; }
+        h1 { color: #333; }
+        .form-box { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; width: 200px; }
+        button { padding: 8px 16px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-add { background: #4CAF50; color: white; }
+        .btn-edit { background: #2196F3; color: white; }
+        .btn-delete { background: #f44336; color: white; }
+        .btn-update { background: #FF9800; color: white; }
+        table { width: 100%; background: white; border-radius: 8px; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #333; color: white; }
+        .msg { padding: 10px; margin: 10px 0; border-radius: 4px; background: #e8f5e9; color: #2e7d32; }
+    </style>
+</head>
+<body>
+<h1>Student Manager</h1>
+
+<div class="form-box">
+    <h3 id="form-title">Add New Student</h3>
+    <input type="hidden" id="studentId">
+    <input type="text" id="name" placeholder="Name">
+    <input type="text" id="email" placeholder="Email">
+    <button class="btn-add" onclick="saveStudent()">Save</button>
+    <button onclick="resetForm()">Cancel</button>
+</div>
+
+<div id="message"></div>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+</table>
+
+<script>
+    const API = 'http://localhost:8080/students';
+
+    async function loadStudents() {
+        const res = await fetch(API);
+        const students = await res.json();
+        const tbody = document.getElementById('studentTable');
+        tbody.innerHTML = '';
+        students.forEach(s => {
+            tbody.innerHTML += `
+                    <tr>
+                        <td>${s.id}</td>
+                        <td>${s.name}</td>
+                        <td>${s.email}</td>
+                        <td>
+                            <button class="btn-edit" onclick="editStudent(${s.id}, '${s.name}', '${s.email}')">Edit</button>
+                            <button class="btn-delete" onclick="deleteStudent(${s.id})">Delete</button>
+                        </td>
+                    </tr>`;
+        });
+    }
+
+    async function saveStudent() {
+        const id = document.getElementById('studentId').value;
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${API}/${id}` : API;
+        await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email })
+        });
+        showMessage(id ? 'Student updated!' : 'Student added!');
+        resetForm();
+        loadStudents();
+    }
+
+    async function deleteStudent(id) {
+        if (!confirm('Delete this student?')) return;
+        await fetch(`${API}/${id}`, { method: 'DELETE' });
+        showMessage('Student deleted!');
+        loadStudents();
+    }
+
+    function editStudent(id, name, email) {
+        document.getElementById('studentId').value = id;
+        document.getElementById('name').value = name;
+        document.getElementById('email').value = email;
+        document.getElementById('form-title').textContent = 'Edit Student';
+    }
+
+    function resetForm() {
+        document.getElementById('studentId').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('form-title').textContent = 'Add New Student';
+    }
+
+    function showMessage(msg) {
+        const el = document.getElementById('message');
+        el.innerHTML = `<div class="msg">${msg}</div>`;
+        setTimeout(() => el.innerHTML = '', 3000);
+    }
+
+    loadStudents();
+</script>
+</body>
+</html>
